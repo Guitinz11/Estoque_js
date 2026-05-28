@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { route } = require('../app');
 
 
 router.get('/produtos', (req, res) => {
@@ -102,5 +103,25 @@ router.post('/produtos/entrada', (req, res) => {
     });
 });
 
+router.post('/produtos/saida', (req, res) => {
+    const { tipo, quantidade, produtos_id } = req.body;
+    const queryInsert = 'INSERT INTO movimentacoes (data_registro, tipo, quantidade, produtos_id) VALUES (NOW(), ?, ?, ?)';
+    db.query(queryInsert, [tipo, quantidade, produtos_id], (err, results) => {
+        if (err) {
+            console.error("erro ao registrar saída:", err);
+            res.status(500).json({ error: "erro ao registrar saída" });
+        }
+        else {
+            const queryUpdate = 'UPDATE produtos SET quantidade = quantidade - ? WHERE id = ?';
+            db.query(queryUpdate, [quantidade, produtos_id], (err, updateResults) => {
+                if (err) {
+                    console.error("erro ao atualizar quantidade:", err);
+                    res.status(500).json({ error: "erro ao atualizar quantidade" });
+                }
+                res.json({ message: "saída registrada", id: results.insertId });
+            });
+        }
+    });
+});
 
 module.exports = router;
